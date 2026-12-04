@@ -1,0 +1,45 @@
+name: Build ezBasic
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run existing host tests
+        run: |
+          mkdir -p build
+          g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tests/asset_smoke.cpp source/RomfsBootstrap.cpp source/Utils.cpp source/HidEncode.cpp -o build/asset_smoke
+          ./build/asset_smoke romfs/bootstrap.bas
+          g++ -std=c++17 -Wall -Wextra -Werror -Itests/mock -Iinclude tests/typing_engine_usb.cpp source/TypingEngine.cpp source/HidEncode.cpp -o build/typing_engine_usb
+          ./build/typing_engine_usb
+  build-nro:
+    needs: host-tests
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Switch dependencies
+        run: |
+          dkp-pacman -Syu --noconfirm --needed switch-dev switch-sdl2 switch-sdl2_mixer switch-sdl2_ttf switch-sdl2_gfx switch-sdl2_image
+      - name: Build
+        shell: bash
+        run: |
+          export DEVKITPRO=/opt/devkitpro
+          export DEVKITA64="$DEVKITPRO/devkitA64"
+          export PATH="$DEVKITA64/bin:$DEVKITPRO/tools/bin:$DEVKITPRO/portlibs/switch/bin:$PATH"
+          make -C Plutonium/Plutonium
+          make -j2
+          test -s ezBasic.nro
+          mkdir -p dist/switch/ezBasic
+          cp ezBasic.nro dist/switch/ezBasic/
+          (cd dist && sha256sum switch/ezBasic/ezBasic.nro > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ezBasic-demo
+          path: dist/
+          if-no-files-found: error
