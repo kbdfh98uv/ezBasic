@@ -10,6 +10,10 @@
 
 A Plutonium-based Nintendo Switch homebrew app that exposes the console as a USB HID keyboard and types an embedded SmileBASIC bootstrap into a connected USB host. The bootstrap is bundled in RomFS; users do not select or edit a file on the console.
 
+## SmileBASIC 4 Demo 4.4.6
+
+This fork retains upstream PR #5 (merged November 14, 2026). It targets the original compatible demo; the displayed version alone does not establish vulnerability. The USB keyboard only transmits text, and cannot confirm that SmileBASIC received it correctly. Inspect the entire program before saving or running it. Start with an empty editor, including after a failed transfer. This build does not verify the target firmware, blacklist status, or exploit safety. Running the subsequent filesystem exploit can permanently damage a console; no hardware validation is claimed here.
+
 ## Features
 
 - Bundled `romfs/bootstrap.bas`, based on the `kurumuz/ns2jb` fork.
@@ -20,7 +24,7 @@ A Plutonium-based Nintendo Switch homebrew app that exposes the console as a USB
 
 ## Install and use
 
-1. Download `ezBasic.nro` from the [v1.0.0 release](https://github.com/StonedModder/ezBasic/releases/tag/v1.0.0).
+1. Download the `ezBasic-demo` artifact from a successful [Build ezBasic workflow](https://github.com/kbdfh98uv/ezBasic/actions). Extract the archive. Do not use the upstream October v1.0.0 binary for the demo.
 2. Copy it to `/switch/ezBasic/ezBasic.nro` on the Switch SD card.
 3. Connect the Switch to the target device with a USB data cable. The Switch acts as the USB device; the connected target must be the USB host.
 4. Launch ezBasic from the Homebrew Menu. Close other apps that use `usb:ds` (for example, USB/MTP file-transfer apps) if the keyboard does not become ready.
@@ -38,7 +42,7 @@ make -C Plutonium/Plutonium
 make -j4
 ```
 
-The output is `ezBasic.nro`. The NACP metadata uses title `ezBasic`, author `StonedModder`, version `1.0.0`.
+The output is `ezBasic.nro`. The NACP metadata uses title `ezBasic`, author `StonedModder`, version `1.0.1`. The automated build packages the NRO and a SHA-256 checksum after the existing host tests pass.
 
 ### Host tests
 
