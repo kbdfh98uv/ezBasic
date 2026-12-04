@@ -40,7 +40,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 TARGET		:=	ezBasic
 APP_TITLE	:=	ezBasic
 APP_AUTHOR	:=	StonedModder
-APP_VERSION	:=	1.0.2
+APP_VERSION	:=	1.0.3
 BUILD		:=	build
 SOURCES		:=	source
 DATA		:=	data

@@ -29,6 +29,7 @@ std::size_t lastControlOutSize = 0;
 std::array<u8, MaxTransfer> controlInData{};
 std::array<std::array<u8, 8>, 512> endpointReports{};
 std::size_t endpointReportCount = 0;
+std::array<u64, 512> endpointReportTimes{};
 unsigned clearCount = 0;
 unsigned languageCount = 0;
 unsigned stringCount = 0;
@@ -128,6 +129,7 @@ Result usbDsEndpoint_Cancel(UsbDsEndpoint* endpoint) { assert(endpoint == &mockE
 Result usbDsEndpoint_PostBufferAsync(UsbDsEndpoint* endpoint, void* buffer, std::size_t size, u32* id) {
     assert(endpoint == &mockEndpoint && size == 8 && endpointReportCount < endpointReports.size());
     AssertAligned(buffer);
+    endpointReportTimes[endpointReportCount] = nowNs;
     std::memcpy(endpointReports[endpointReportCount++].data(), buffer, 8);
     lastEndpointId = *id = nextUrb++;
     mockEndpoint.CompletionEvent.fired = true;
@@ -184,6 +186,9 @@ int main() {
     }, cancel));
     assert(progressed == 1 && endpointReportCount == 4);
     assert(endpointReports[0][2] == 4 && endpointReports[2][2] == 40);
+    assert(endpointReportTimes[1] - endpointReportTimes[0] >= 35000000ULL);
+    assert(endpointReportTimes[2] - endpointReportTimes[1] >= 75000000ULL);
+    assert(endpointReportTimes[3] - endpointReportTimes[2] >= 35000000ULL);
 
     endpointReportCount = 0;
     const char* command = ezbasic::DemoSaveCommand;

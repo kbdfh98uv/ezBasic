@@ -16,6 +16,8 @@ This fork retains upstream PR #5 (merged November 14, 2026). It targets the orig
 
 ## Features
 
+- Conservative USB keyboard pacing: 35 ms key hold and 75 ms release interval by default. USB success is not target-side text verification.
+
 - Bundled `romfs/bootstrap.bas`, based on the `kurumuz/ns2jb` fork.
 - Strips leading BASIC comment and blank lines before typing.
 - Preflights the payload against the supported keyboard mapping before sending any keystrokes.
@@ -46,7 +48,7 @@ make -C Plutonium/Plutonium
 make -j4
 ```
 
-The output is `ezBasic.nro`. The NACP metadata uses title `ezBasic`, author `StonedModder`, version `1.0.2`. The automated build packages the NRO and a SHA-256 checksum after the existing host tests pass.
+The output is `ezBasic.nro`. The NACP metadata uses title `ezBasic`, author `StonedModder`, version `1.0.3`. The automated build packages the NRO and a SHA-256 checksum after the existing host tests pass.
 
 ### Host tests
 

@@ -74,7 +74,7 @@ static u64 GetNowMs() {
     return armTicksToNs(armGetSystemTick()) / 1000000ULL;
 }
 
-TypingEngine::TypingEngine() : m_state(new State()), m_delayMs(50) {}
+TypingEngine::TypingEngine() : m_state(new State()), m_delayMs(75) {}
 
 TypingEngine::~TypingEngine() {
     Exit();
@@ -119,15 +119,23 @@ bool TypingEngine::SendHidReport(uint8_t mods, uint8_t key) {
         return m_state->transferSucceeded;
     };
 
-    if(!sendOne(mods, key) || !sendOne(0, 0)) return false;
+    auto waitMs = [&](u64 duration) {
+        const u64 end = GetNowMs() + duration;
+        while(GetNowMs() < end) {
+            this->Poll();
+            if(!m_state->ready) return false;
+            svcSleepThread(1000000ULL);
+        }
+        return true;
+    };
 
-    const u64 delayEnd = GetNowMs() + static_cast<u64>(m_delayMs);
-    while(GetNowMs() < delayEnd) {
-        this->Poll();
-        if(!m_state->ready) return false;
-        svcSleepThread(1000000ULL);
-    }
-    return true;
+    // A completed USB transfer does not guarantee that a target application
+    // has sampled the pressed key. Allow a short press and a separate release
+    // interval rather than submitting both reports back to back.
+    if(!sendOne(mods, key)) return false;
+    if(!waitMs(35)) return false;
+    if(!sendOne(0, 0)) return false;
+    return waitMs(static_cast<u64>(m_delayMs > 0 ? m_delayMs : 0));
 }
 
 void TypingEngine::StallControl() {
