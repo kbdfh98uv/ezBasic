@@ -13,6 +13,7 @@ class TypingLayout : public pu::ui::Layout {
         TypingLayout();
         PU_SMART_CTOR(TypingLayout)
 
-        void SetProgress(u32 current, u32 total);
+        void SetStatus(const std::string& text);
+    void SetProgress(u32 current, u32 total);
         void ResetProgress(u32 total);
 };

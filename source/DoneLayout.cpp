@@ -12,7 +12,7 @@ DoneLayout::DoneLayout() : Layout::Layout() {
         870, 250, 180, 180, pu::ui::Color{0x00, 0x99, 0x44, 0xFF});
     this->Add(this->checkBg);
 
-    this->completeText = pu::ui::elm::TextBlock::New(0, 500, "Complete!");
+    this->completeText = pu::ui::elm::TextBlock::New(0, 500, "Text sent. Check target!");
     this->completeText->SetFont(UiFontName);
     this->completeText->SetColor({0x00, 0xE6, 0x8A, 0xFF});
     this->completeText->SetX(960 - (this->completeText->GetWidth() / 2));
@@ -24,7 +24,7 @@ DoneLayout::DoneLayout() : Layout::Layout() {
     this->summaryText->SetX(960 - (this->summaryText->GetWidth() / 2));
     this->Add(this->summaryText);
 
-    this->exitHint = pu::ui::elm::TextBlock::New(0, 982, "Press + to exit");
+    this->exitHint = pu::ui::elm::TextBlock::New(0, 982, "A: menu | Y: demo save (Direct) | +: exit");
     this->exitHint->SetFont(UiFontName);
     this->exitHint->SetColor({0x88, 0x88, 0x88, 0xFF});
     this->exitHint->SetX(960 - (this->exitHint->GetWidth() / 2));

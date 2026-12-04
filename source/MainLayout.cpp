@@ -24,7 +24,7 @@ MainLayout::MainLayout() : Layout::Layout() {
     this->subtitleText->SetX(960 - (this->subtitleText->GetWidth() / 2));
     this->Add(this->subtitleText);
 
-    this->hintText = pu::ui::elm::TextBlock::New(0, 982, "Press + to exit at any time");
+    this->hintText = pu::ui::elm::TextBlock::New(0, 982, "A: bootstrap (Editor) | Y: demo save (Direct) | +: exit");
     this->hintText->SetFont(UiFontName);
     this->hintText->SetColor({0x88, 0x88, 0x88, 0xFF});
     this->hintText->SetX(960 - (this->hintText->GetWidth() / 2));

@@ -27,6 +27,7 @@ class EzBasicApp : public pu::ui::Application {
 
         bool cancelRequested;
         bool typeRequested;
+        bool saveRequested = false;
 
         std::string bootstrapText;
         std::string bootstrapHash;

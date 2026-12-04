@@ -49,3 +49,7 @@ void TypingLayout::ResetProgress(u32 total) {
     this->progressText->SetText("Line 0 / " + std::to_string(total));
     this->progressText->SetX(960 - (this->progressText->GetWidth() / 2));
 }
+void TypingLayout::SetStatus(const std::string& text) {
+    this->statusText->SetText(text);
+    this->statusText->SetX(960 - (this->statusText->GetWidth() / 2));
+}

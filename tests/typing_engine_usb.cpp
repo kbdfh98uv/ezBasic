@@ -1,4 +1,6 @@
 #include <TypingEngine.hpp>
+#include <DemoSave.hpp>
+#include <HidEncode.hpp>
 #include <switch.h>
 
 #include <array>
@@ -25,7 +27,7 @@ u32 lastEndpointId = 0;
 std::size_t lastControlInSize = 0;
 std::size_t lastControlOutSize = 0;
 std::array<u8, MaxTransfer> controlInData{};
-std::array<std::array<u8, 8>, 16> endpointReports{};
+std::array<std::array<u8, 8>, 512> endpointReports{};
 std::size_t endpointReportCount = 0;
 unsigned clearCount = 0;
 unsigned languageCount = 0;
@@ -182,6 +184,24 @@ int main() {
     }, cancel));
     assert(progressed == 1 && endpointReportCount == 4);
     assert(endpointReports[0][2] == 4 && endpointReports[2][2] == 40);
+
+    endpointReportCount = 0;
+    const char* command = ezbasic::DemoSaveCommand;
+    const std::size_t length = std::strlen(command);
+    assert(length > 0 && std::strchr(command, '\n') == nullptr && std::strchr(command, '\r') == nullptr);
+    std::size_t strokes = 0, lines = 99;
+    assert(engine.VerifyText(command, length, &strokes, &lines));
+    assert(strokes == length && lines == 0);
+    assert(engine.TypeText(command, length, {}, cancel));
+    assert(endpointReportCount == 2 * length);
+    for(std::size_t i = 0; i < length; ++i) {
+        ezbasic::HidStroke expected{};
+        assert(ezbasic::HidEncode(command[i], expected));
+        assert(endpointReports[i*2][0] == expected.mods);
+        assert(endpointReports[i*2][2] == expected.key);
+        assert(endpointReports[i*2][2] != 0x28); // no Enter
+        assert(endpointReports[i*2+1][0] == 0 && endpointReports[i*2+1][2] == 0);
+    }
 
     busState = UsbState_Default;
     assert(!engine.Poll() && !engine.IsReady());

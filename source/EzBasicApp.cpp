@@ -1,5 +1,6 @@
 #include <EzBasicApp.hpp>
 #include <Utils.hpp>
+#include <DemoSave.hpp>
 
 EzBasicApp::~EzBasicApp() {
     this->cancelFlag.store(true, std::memory_order_release);
@@ -12,6 +13,7 @@ EzBasicApp::~EzBasicApp() {
 void EzBasicApp::OnLoad() {
     this->cancelRequested = false;
     this->typeRequested = false;
+    this->saveRequested = false;
     this->currentLayout = ActiveLayout::Main;
     this->typingActive.store(false, std::memory_order_release);
     this->cancelFlag.store(false, std::memory_order_release);
@@ -60,7 +62,7 @@ void EzBasicApp::OnLoad() {
         this->usbReady.store(ready, std::memory_order_release);
         if(ready != wasReady) {
             this->mainLayout->SetSubtitle(ready
-                ? "USB ready. Press A to type."
+                ? "USB ready. A: bootstrap | Y: demo save"
                 : "USB host disconnected. Waiting for connection...");
             this->usbStatusUpdated = true;
         } else if(!ready && !this->usbStatusUpdated) {
@@ -87,8 +89,10 @@ void EzBasicApp::OnLoad() {
             if(this->currentLayout == ActiveLayout::Done) {
                 this->SwitchToMain();
             }
-            else if(this->usbReady.load(std::memory_order_acquire)
+            else if(this->currentLayout == ActiveLayout::Main
+                    && this->usbReady.load(std::memory_order_acquire)
                     && !this->typingActive.load(std::memory_order_acquire)) {
+                this->saveRequested = false;
                 this->typeRequested = true;
             } else if(!this->usbInitFinished.load(std::memory_order_acquire)) {
                 this->mainLayout->SetSubtitle("Starting USB keyboard. Please wait.");
@@ -96,6 +100,14 @@ void EzBasicApp::OnLoad() {
                 this->mainLayout->SetSubtitle("USB setup failed. Close other USB apps and relaunch ezBasic.");
             } else {
                 this->mainLayout->SetSubtitle("Waiting for USB host. Keep the data cable connected.");
+            }
+        }
+        else if(keys_down & HidNpadButton_Y) {
+            if(this->currentLayout != ActiveLayout::Typing
+               && this->usbReady.load(std::memory_order_acquire)
+               && !this->typingActive.load(std::memory_order_acquire)) {
+                this->saveRequested = true;
+                this->typeRequested = true;
             }
         }
         else if(keys_down & HidNpadButton_B) {
@@ -116,18 +128,23 @@ void EzBasicApp::TypingWorker() {
 
     size_t strokes = 0;
     size_t lines = 0;
-    bool ok = this->engine.VerifyText(this->bootstrapText.c_str(), this->bootstrapText.size(),
+    const bool save = this->saveRequested;
+    const std::string text = save ? ezbasic::DemoSaveCommand : this->bootstrapText;
+    bool ok = this->engine.VerifyText(text.c_str(), text.size(),
                                       &strokes, &lines, nullptr);
-    this->totalLines.store(lines, std::memory_order_relaxed);
+    this->totalLines.store(save ? 1 : lines, std::memory_order_relaxed);
 
     bool succeeded = false;
-    if(ok && lines > 0) {
+    if(ok && strokes > 0 && (save || lines > 0)) {
         auto progressCb = [&](size_t typedLines, size_t /*totalLines*/) {
             this->progressLines.store(typedLines, std::memory_order_relaxed);
         };
 
-        succeeded = this->engine.TypeText(this->bootstrapText.c_str(), this->bootstrapText.size(),
+        succeeded = this->engine.TypeText(text.c_str(), text.size(),
                                           progressCb, this->cancelFlag);
+        if(save && succeeded) {
+            this->progressLines.store(1, std::memory_order_relaxed);
+        }
 
         this->linesTyped.store(this->progressLines.load(std::memory_order_relaxed),
                                std::memory_order_relaxed);
@@ -148,10 +165,16 @@ void EzBasicApp::PollTyping() {
         this->UpdateTypingProgress(current, total);
     }
 
+    if(this->typeRequested && !this->usbReady.load(std::memory_order_acquire)) {
+        this->typeRequested = false;
+    }
     if(this->typeRequested && this->usbReady.load(std::memory_order_acquire)
        && !this->typingActive.load(std::memory_order_acquire)) {
         this->typeRequested = false;
-        this->mainLayout->SetSubtitle("Press A to type bootstrap");
+        this->mainLayout->SetSubtitle("USB ready. A: bootstrap | Y: demo save");
+        this->typingLayout->SetStatus(this->saveRequested
+            ? "Typing save command (no Enter)..."
+            : "Typing bootstrap.bas...");
         this->SwitchToTyping();
         this->typingFinished.store(false, std::memory_order_release);
         this->typingSucceeded.store(false, std::memory_order_release);
@@ -174,7 +197,7 @@ void EzBasicApp::PollTyping() {
             this->SetTypingSummary(static_cast<u32>(this->linesTyped.load(std::memory_order_relaxed)));
             this->SwitchToDone();
         } else {
-            this->mainLayout->SetSubtitle("Typing stopped. Check USB and press A to retry.");
+            this->mainLayout->SetSubtitle("Stopped. Clear partial text before retrying.");
             this->SwitchToMain();
         }
     }

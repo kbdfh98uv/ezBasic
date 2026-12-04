@@ -30,6 +30,10 @@ This fork retains upstream PR #5 (merged November 14, 2026). It targets the orig
 4. Launch ezBasic from the Homebrew Menu. Close other apps that use `usb:ds` (for example, USB/MTP file-transfer apps) if the keyboard does not become ready.
 5. Focus the appropriate text-entry field on the target. Wait for **USB ready**, then press **A** to type.
 
+### Save command (demo only)
+
+After the full bootstrap has been typed and checked in the editor, switch the target to Direct mode with a blank command prompt. Press **Y** in ezBasic (main or completion screen) to type the demo save command only. It does not send Enter: review the entire command on the target before submitting manually. Do not use A to send the bootstrap again into an existing program. A cancelled or interrupted transfer may leave partial text; clear that text before retrying. USB transmission is not proof that the target accepted or saved the text.
+
 Test a short input and confirm the target's keyboard layout before using a full bootstrap. ezBasic does not verify that the target accepted the text.
 
 ## Build
@@ -42,7 +46,7 @@ make -C Plutonium/Plutonium
 make -j4
 ```
 
-The output is `ezBasic.nro`. The NACP metadata uses title `ezBasic`, author `StonedModder`, version `1.0.1`. The automated build packages the NRO and a SHA-256 checksum after the existing host tests pass.
+The output is `ezBasic.nro`. The NACP metadata uses title `ezBasic`, author `StonedModder`, version `1.0.2`. The automated build packages the NRO and a SHA-256 checksum after the existing host tests pass.
 
 ### Host tests
 
